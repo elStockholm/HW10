@@ -1,291 +1,217 @@
 ﻿using System;
-using System.Collections;
-using System.IO;
 
 namespace _HW10
 {
+    public class RationalNumber
+    {
+        private readonly int numerator;
+        private readonly int denominator;
+
+        public RationalNumber(int numerator, int denominator)
+            : this((long)numerator, denominator)
+        {
+        }
+
+        private RationalNumber(long numerator, long denominator)
+        {
+            if (denominator == 0)
+            {
+                throw new DivideByZeroException("Знаменатель не может быть нулём.");
+            }
+
+            if (denominator < 0)
+            {
+                numerator = -numerator;
+                denominator = -denominator;
+            }
+
+            long divisor = FindGcd(Math.Abs(numerator), denominator);
+            this.numerator = checked((int)(numerator / divisor));
+            this.denominator = checked((int)(denominator / divisor));
+        }
+
+        private static long FindGcd(long first, long second)
+        {
+            while (second != 0)
+            {
+                long remainder = first % second;
+                first = second;
+                second = remainder;
+            }
+
+            return first;
+        }
+
+        private static int Compare(RationalNumber first, RationalNumber second)
+        {
+            long left = (long)first.numerator * second.denominator;
+            long right = (long)second.numerator * first.denominator;
+            return left.CompareTo(right);
+        }
+
+        public static bool operator ==(RationalNumber first, RationalNumber second)
+        {
+            if (ReferenceEquals(first, second))
+            {
+                return true;
+            }
+
+            if (ReferenceEquals(first, null) || ReferenceEquals(second, null))
+            {
+                return false;
+            }
+
+            return first.numerator == second.numerator &&
+                   first.denominator == second.denominator;
+        }
+
+        public static bool operator !=(RationalNumber first, RationalNumber second)
+        {
+            return !(first == second);
+        }
+
+        public override bool Equals(object obj)
+        {
+            return this == (obj as RationalNumber);
+        }
+
+        public override int GetHashCode()
+        {
+            return numerator.GetHashCode() ^ denominator.GetHashCode();
+        }
+
+        public static bool operator <(RationalNumber first, RationalNumber second)
+        {
+            return Compare(first, second) < 0;
+        }
+
+        public static bool operator >(RationalNumber first, RationalNumber second)
+        {
+            return Compare(first, second) > 0;
+        }
+
+        public static bool operator <=(RationalNumber first, RationalNumber second)
+        {
+            return Compare(first, second) <= 0;
+        }
+
+        public static bool operator >=(RationalNumber first, RationalNumber second)
+        {
+            return Compare(first, second) >= 0;
+        }
+
+        public static RationalNumber operator +(RationalNumber first, RationalNumber second)
+        {
+            long numerator = (long)first.numerator * second.denominator +
+                             (long)second.numerator * first.denominator;
+            long denominator = (long)first.denominator * second.denominator;
+            return new RationalNumber(numerator, denominator);
+        }
+
+        public static RationalNumber operator -(RationalNumber first, RationalNumber second)
+        {
+            long numerator = (long)first.numerator * second.denominator -
+                             (long)second.numerator * first.denominator;
+            long denominator = (long)first.denominator * second.denominator;
+            return new RationalNumber(numerator, denominator);
+        }
+
+        public static RationalNumber operator *(RationalNumber first, RationalNumber second)
+        {
+            return new RationalNumber((long)first.numerator * second.numerator,
+                                      (long)first.denominator * second.denominator);
+        }
+
+        public static RationalNumber operator /(RationalNumber first, RationalNumber second)
+        {
+            return new RationalNumber((long)first.numerator * second.denominator,
+                                      (long)first.denominator * second.numerator);
+        }
+
+        public static RationalNumber operator %(RationalNumber first, RationalNumber second)
+        {
+            // Приводим дроби к общему знаменателю и берём остаток числителей.
+            long left = (long)first.numerator * second.denominator;
+            long right = (long)second.numerator * first.denominator;
+            return new RationalNumber(left % right, (long)first.denominator * second.denominator);
+        }
+
+        public static RationalNumber operator ++(RationalNumber number)
+        {
+            return number + 1;
+        }
+
+        public static RationalNumber operator --(RationalNumber number)
+        {
+            return number - 1;
+        }
+
+        public static implicit operator RationalNumber(int value)
+        {
+            return new RationalNumber(value, 1);
+        }
+
+        public static explicit operator int(RationalNumber number)
+        {
+            return number.numerator / number.denominator;
+        }
+
+        public static explicit operator float(RationalNumber number)
+        {
+            return (float)number.numerator / number.denominator;
+        }
+
+        public static explicit operator RationalNumber(float value)
+        {
+            // При переводе float округляем до шести знаков после запятой.
+            const int scale = 1000000;
+            long numerator = checked((long)Math.Round((double)value * scale));
+            return new RationalNumber(numerator, (long)scale);
+        }
+
+        public override string ToString()
+        {
+            return $"{numerator}/{denominator}";
+        }
+    }
+
     internal class Program
     {
-        //Создать новый класс, который будет являться фабрикой объектов класса банковский счет.
-        //Изменить модификатор доступа у конструкторов класса банковский счет на internal.
-        //Добавить в фабричный класс перегруженные методы создания счета CreateAccount, которые бы вызывали конструктор класса банковский счет и возвращали номер созданного счета.
-        //Использовать хеш-таблицу для хранения всех объектов банковских счетов в фабричном классе.
-        //В фабричном классе предусмотреть метод закрытия счета, который удаляет счет из хеш-таблицы (методу в качестве параметра передается номер банковского счета).
-        //Использовать утилиту ILDASM для просмотра структуры классов.
-
-
-        public enum AccountType
-        {
-            Debit,
-            Credit,
-            Savings
-        }
-        public class BankTransaction
-        {
-            public readonly DateTime TransactionDate;
-            public readonly decimal Amount;
-            public BankTransaction(decimal amount)
-            {
-                this.Amount = amount;
-                this.TransactionDate = DateTime.Now;
-            }
-        }
-
-        public class BankAccount : IDisposable
-        {
-            private static long lastNumber = 0;
-
-            private string GetTypeName(AccountType type)
-            {
-                switch (type)
-                {
-                    case AccountType.Debit:
-                        return "Дебетовый";
-                    case AccountType.Credit:
-                        return "Кредитный";
-                    case AccountType.Savings:
-                        return "Сберегательный";
-                    default:
-                        return "Неизвестный";
-                }
-            }
-
-            private long Number;
-            private decimal Balance;
-            private AccountType Type;
-
-            private Queue transactions = new Queue();
-
-            //Изменить модификатор доступа у конструкторов класса банковский счет на internal.
-
-            internal BankAccount()
-            {
-                this.Number = GenerateNumber();
-            }
-            internal BankAccount(decimal balance)
-            {
-                this.Number = GenerateNumber();
-                this.Balance = balance;
-            }
-            internal BankAccount(AccountType type)
-            {
-                this.Number = GenerateNumber();
-                this.Type = type;
-            }
-            internal BankAccount(decimal balance, AccountType type)
-            {
-                this.Number = GenerateNumber();
-                this.Balance = balance;
-                this.Type = type;
-            }
-            private static long GenerateNumber()
-            {
-                lastNumber++;
-                return lastNumber;
-            }
-            public long GetNumber()
-            {
-                return Number;
-            }
-
-            public decimal GetBalance()
-            {
-                return Balance;
-            }
-
-            public AccountType GetAccountType()
-            {
-                return Type;
-            }
-
-            public void DisplayInfo()
-            {
-                Console.WriteLine($"Номер счета: {Number}");
-                Console.WriteLine($"Баланс: {Balance}");
-                Console.WriteLine($"Тип счета: {GetTypeName(Type)}");
-            }
-            public void Deposit(decimal amount)
-            {
-                if (amount > 0)
-                {
-                    Balance += amount;
-
-                    BankTransaction transaction = new BankTransaction(amount);
-                    transactions.Enqueue(transaction);
-
-                    Console.WriteLine("Успешно");
-                }
-                else
-                {
-                    Console.WriteLine("Сумма для пополнения должна быть больше нуля.");
-                }
-            }
-            public void AntiDeposit(decimal amount)
-            {
-                if (amount > 0)
-                {
-                    if (amount <= Balance)
-                    {
-                        Balance -= amount;
-
-                        BankTransaction transaction = new BankTransaction(-amount);
-                        transactions.Enqueue(transaction);
-
-                        Console.WriteLine("Успешно");
-                    }
-                    else
-                    {
-                        Console.WriteLine("Не удалось снять");
-                    }
-                }
-                else
-                {
-                    Console.WriteLine("Сумма для снятия должна быть больше нуля.");
-                }
-            }
-            public void Transfer(BankAccount toAccount, decimal amount)
-            {
-                if (amount > 0)
-                {
-                    if (this.Balance >= amount)
-                    {
-                        this.Balance -= amount;
-                        this.transactions.Enqueue(new BankTransaction(-amount));
-
-                        toAccount.Balance += amount;
-                        toAccount.transactions.Enqueue(new BankTransaction(amount));
-
-                        Console.WriteLine("Успешно");
-                    }
-                    else
-                    {
-                        Console.WriteLine("Не удалось перевести: недостаточно средств");
-                    }
-                }
-                else
-                {
-                    Console.WriteLine("Сумма для перевода должна быть больше нуля.");
-                }
-            }
-            public void DisplayTransactions()
-            {
-                Console.WriteLine($"\nИстория операций для счета");
-
-                if (transactions.Count == 0)
-                {
-                    Console.WriteLine("Операций по данному счету пока не было.");
-                }
-                else
-                {
-                    foreach (BankTransaction transaction in transactions)
-                    {
-                        if (transaction.Amount > 0)
-                        {
-                            Console.WriteLine($"[{transaction.TransactionDate}] Пополнение: {transaction.Amount}");
-                        }
-                        else
-                        {
-                            decimal amountWithoutMinus = transaction.Amount * -1;
-
-                            Console.WriteLine($"[{transaction.TransactionDate}] Списание: {amountWithoutMinus}");
-                        }
-                    }
-                }
-            }
-            public void Dispose()
-            {
-                string fileName = $"Transactions_{Number}.txt";
-                string fileText = $"\nИстория операций для счета {Number}";
-
-                if (transactions.Count == 0)
-                {
-                    fileText += "Операций по данному счету не было\n";
-                }
-                else
-                {
-                    foreach (BankTransaction transaction in transactions)
-                    {
-                        if (transaction.Amount > 0)
-                        {
-                            fileText += $"[{transaction.TransactionDate}] Пополнение: {transaction.Amount}\n";
-                        }
-                        else
-                        {
-                            decimal amountWithoutMinus = transaction.Amount * -1;
-                            fileText += $"[{transaction.TransactionDate}] Списание: {amountWithoutMinus}\n";
-                        }
-                    }
-                }
-                fileText += "----\n";
-                File.AppendAllText(fileName, fileText);
-                GC.SuppressFinalize(this);
-            }
-        }
-
-        //Создать новый класс, который будет являться фабрикой объектов класса банковский счет.
-        
-        //Добавить в фабричный класс перегруженные методы создания счета CreateAccount,
-        //которые бы вызывали конструктор класса банковский счет и возвращали номер созданного счета.
-        //Использовать хеш-таблицу для хранения всех объектов банковских счетов в фабричном классе.
-        //В фабричном классе предусмотреть метод закрытия счета, который удаляет счет из хеш-таблицы
-        //(методу в качестве параметра передается номер банковского счета).
-        public class AccountFactory
-        {
-            private Hashtable accounts = new Hashtable();
-
-            public long CreateAccount()
-            {
-                return SaveAccount(new BankAccount());
-            }
-
-            public long CreateAccount(decimal balance)
-            {
-                return SaveAccount(new BankAccount(balance));
-            }
-
-            public long CreateAccount(AccountType type)
-            {
-                return SaveAccount(new BankAccount(type));
-            }
-
-            public long CreateAccount(decimal balance, AccountType type)
-            {
-                return SaveAccount(new BankAccount(balance, type));
-            }
-
-            private long SaveAccount(BankAccount account)
-            {
-                long number = account.GetNumber();
-                accounts.Add(number, account);
-                return number;
-            }
-
-            public void CloseAccount(long number)
-            {
-                accounts.Remove(number);
-            }
-
-            public bool HasAccount(long number)
-            {
-                return accounts.ContainsKey(number);
-            }
-        }
-
+        // Упражнение 12.2 Создать класс рациональных чисел. В классе два поля – числитель и знаменатель.
+        // Предусмотреть конструктор. Определить операторы ==, != (метод Equals()), <, >, <=, >=, +, – ,
+        // ++, --. Переопределить метод ToString() для вывода дроби. Определить операторы преобразования
+        // типов между типом дробь, float, int. Определить операторы *, /, %.
         static void Main()
         {
-            AccountFactory factory = new AccountFactory();
+            Console.WriteLine("Упражнение 12.2. Операции с рациональными числами.");
 
-            long first = factory.CreateAccount();
-            long second = factory.CreateAccount(500m);
-            long third = factory.CreateAccount(AccountType.Credit);
-            long fourth = factory.CreateAccount(1000m, AccountType.Savings);
+            RationalNumber first = new RationalNumber(3, 4);
+            RationalNumber second = new RationalNumber(1, 2);
+            RationalNumber same = new RationalNumber(-6, -8);
 
-            Console.WriteLine($"Номера счетов: {first}, {second}, {third}, {fourth}");
-            Console.WriteLine($"Счёт №{second} открыт: {factory.HasAccount(second)}");
+            Console.WriteLine($"Числа: {first} и {second}");
+            Console.WriteLine($"{first} == {same}: {first == same}, Equals: {first.Equals(same)}");
+            Console.WriteLine($"{first} != {second}: {first != second}");
+            Console.WriteLine($"{first} < {second}: {first < second}");
+            Console.WriteLine($"{first} > {second}: {first > second}");
+            Console.WriteLine($"{first} <= {same}: {first <= same}");
+            Console.WriteLine($"{first} >= {same}: {first >= same}");
+            Console.WriteLine($"Сумма: {first + second}");
+            Console.WriteLine($"Разность: {first - second}");
+            Console.WriteLine($"Произведение: {first * second}");
+            Console.WriteLine($"Частное: {first / second}");
+            Console.WriteLine($"Остаток: {first % second}");
 
-            factory.CloseAccount(second);
+            RationalNumber number = first;
+            number++;
+            Console.WriteLine($"После ++: {number}");
+            number--;
+            Console.WriteLine($"После --: {number}");
 
-            Console.WriteLine($"Счёт №{second} открыт: {factory.HasAccount(second)}");
+            RationalNumber fromInt = 3;
+            RationalNumber fromFloat = (RationalNumber)0.75f;
+            Console.WriteLine($"Из int: {fromInt}, из float: {fromFloat}");
+            Console.WriteLine($"В int: {(int)fromInt}, в float: {(float)first}");
         }
     }
 }
