@@ -1,29 +1,32 @@
-using System;
+﻿using System;
 
 namespace _HW10
 {
     internal class Program
     {
-        //Разбить созданные классы, связанные с банковским счетом, и тестовый пример в разные исходные файлы.
-        //Разместить классы в одно пространство имен и создать сборку. Подключить сборку к проекту и откомпилировать тестовый пример со сборкой.
-        //Получить исполняемый файл, проверить с помощью утилиты ILDASM, что тестовый пример ссылается на сборку и не содержит в себе классов, связанный с банковским счетом.
-
+        // Упражнение 12.1 Для класса банковский счет переопределить операторы == и != для сравнения
+        // информации в двух счетах. Переопределить метод Equals аналогично оператору ==, не забыть
+        // переопределить метод GetHashCode(). Переопределить метод ToString() для печати информации о
+        // счете. Протестировать функционирование переопределенных методов и операторов на простом примере.
         static void Main()
         {
+            Console.WriteLine("Упражнение 12.1. Сравнение банковских счетов.");
 
             AccountFactory factory = new AccountFactory();
+            long firstNumber = factory.CreateAccount(500m, AccountType.Debit);
+            long secondNumber = factory.CreateAccount(500m, AccountType.Debit);
+            BankAccount first = factory.GetAccount(firstNumber);
+            BankAccount second = factory.GetAccount(secondNumber);
+            BankAccount sameAccount = factory.GetAccount(firstNumber);
 
-            long first = factory.CreateAccount();
-            long second = factory.CreateAccount(500m);
-            long third = factory.CreateAccount(AccountType.Credit);
-            long fourth = factory.CreateAccount(1000m, AccountType.Savings);
-
-            Console.WriteLine($"Номера счетов: {first}, {second}, {third}, {fourth}");
-            Console.WriteLine($"Счёт №{second} открыт: {factory.HasAccount(second)}");
-
-            factory.CloseAccount(second);
-
-            Console.WriteLine($"Счёт №{second} открыт: {factory.HasAccount(second)}");
+            Console.WriteLine(first);
+            Console.WriteLine(second);
+            Console.WriteLine($"Первый счёт == тот же счёт: {first == sameAccount}");
+            Console.WriteLine($"Первый счёт != второй счёт: {first != second}");
+            Console.WriteLine($"Equals для одного счёта: {first.Equals(sameAccount)}");
+            Console.WriteLine($"Equals для разных счетов: {first.Equals(second)}");
+            Console.WriteLine($"Хеш-коды одного счёта совпадают: {first.GetHashCode() == sameAccount.GetHashCode()}");
+            Console.WriteLine($"Первый счёт == null: {first == null}");
         }
     }
 }

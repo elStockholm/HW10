@@ -33,6 +33,11 @@ namespace _HW10
             return number;
         }
 
+        public BankAccount GetAccount(long number)
+        {
+            return (BankAccount)accounts[number];
+        }
+
         public void CloseAccount(long number)
         {
             accounts.Remove(number);

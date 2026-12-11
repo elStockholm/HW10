@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.IO;
 
@@ -87,6 +87,44 @@ namespace _HW10
         {
             return Type;
         }
+
+        public static bool operator ==(BankAccount first, BankAccount second)
+        {
+            if (ReferenceEquals(first, second))
+            {
+                return true;
+            }
+
+            if (ReferenceEquals(first, null) || ReferenceEquals(second, null))
+            {
+                return false;
+            }
+
+            return first.Number == second.Number &&
+                   first.Balance == second.Balance &&
+                   first.Type == second.Type;
+        }
+
+        public static bool operator !=(BankAccount first, BankAccount second)
+        {
+            return !(first == second);
+        }
+
+        public override bool Equals(object obj)
+        {
+            return this == (obj as BankAccount);
+        }
+
+        public override int GetHashCode()
+        {
+            return Number.GetHashCode();
+        }
+
+        public override string ToString()
+        {
+            return $"Номер счёта: {Number}, баланс: {Balance}, тип: {GetTypeName(Type)}";
+        }
+
 
         public void DisplayInfo()
         {
