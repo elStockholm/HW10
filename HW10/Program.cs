@@ -1,291 +1,107 @@
 ﻿using System;
-using System.Collections;
-using System.IO;
 
 namespace _HW10
 {
+    public class Book
+    {
+        public readonly string Title;
+        public readonly string Author;
+        public readonly string Publisher;
+
+        public Book(string title, string author, string publisher)
+        {
+            Title = title;
+            Author = author;
+            Publisher = publisher;
+        }
+    }
+
+    public delegate int BookComparison(Book first, Book second);
+
+    public class BookCollection
+    {
+        private Book[] books;
+
+        public BookCollection(Book[] books)
+        {
+            this.books = books;
+        }
+
+        public void Sort(BookComparison compare)
+        {
+            for (int i = 0; i < books.Length - 1; i++)
+            {
+                for (int j = 0; j < books.Length - 1 - i; j++)
+                {
+                    if (compare(books[j], books[j + 1]) > 0)
+                    {
+                        Book temp = books[j];
+                        books[j] = books[j + 1];
+                        books[j + 1] = temp;
+                    }
+                }
+            }
+        }
+
+        public void DisplayBooks()
+        {
+            foreach (Book book in books)
+            {
+                Console.WriteLine($"{book.Title} — {book.Author}, {book.Publisher}");
+            }
+        }
+    }
+
     internal class Program
     {
-        //Создать новый класс, который будет являться фабрикой объектов класса банковский счет.
-        //Изменить модификатор доступа у конструкторов класса банковский счет на internal.
-        //Добавить в фабричный класс перегруженные методы создания счета CreateAccount, которые бы вызывали конструктор класса банковский счет и возвращали номер созданного счета.
-        //Использовать хеш-таблицу для хранения всех объектов банковских счетов в фабричном классе.
-        //В фабричном классе предусмотреть метод закрытия счета, который удаляет счет из хеш-таблицы (методу в качестве параметра передается номер банковского счета).
-        //Использовать утилиту ILDASM для просмотра структуры классов.
-
-
-        public enum AccountType
+        static int CompareByTitle(Book first, Book second)
         {
-            Debit,
-            Credit,
-            Savings
-        }
-        public class BankTransaction
-        {
-            public readonly DateTime TransactionDate;
-            public readonly decimal Amount;
-            public BankTransaction(decimal amount)
-            {
-                this.Amount = amount;
-                this.TransactionDate = DateTime.Now;
-            }
+            return string.Compare(first.Title, second.Title);
         }
 
-        public class BankAccount : IDisposable
+        static int CompareByAuthor(Book first, Book second)
         {
-            private static long lastNumber = 0;
-
-            private string GetTypeName(AccountType type)
-            {
-                switch (type)
-                {
-                    case AccountType.Debit:
-                        return "Дебетовый";
-                    case AccountType.Credit:
-                        return "Кредитный";
-                    case AccountType.Savings:
-                        return "Сберегательный";
-                    default:
-                        return "Неизвестный";
-                }
-            }
-
-            private long Number;
-            private decimal Balance;
-            private AccountType Type;
-
-            private Queue transactions = new Queue();
-
-            //Изменить модификатор доступа у конструкторов класса банковский счет на internal.
-
-            internal BankAccount()
-            {
-                this.Number = GenerateNumber();
-            }
-            internal BankAccount(decimal balance)
-            {
-                this.Number = GenerateNumber();
-                this.Balance = balance;
-            }
-            internal BankAccount(AccountType type)
-            {
-                this.Number = GenerateNumber();
-                this.Type = type;
-            }
-            internal BankAccount(decimal balance, AccountType type)
-            {
-                this.Number = GenerateNumber();
-                this.Balance = balance;
-                this.Type = type;
-            }
-            private static long GenerateNumber()
-            {
-                lastNumber++;
-                return lastNumber;
-            }
-            public long GetNumber()
-            {
-                return Number;
-            }
-
-            public decimal GetBalance()
-            {
-                return Balance;
-            }
-
-            public AccountType GetAccountType()
-            {
-                return Type;
-            }
-
-            public void DisplayInfo()
-            {
-                Console.WriteLine($"Номер счета: {Number}");
-                Console.WriteLine($"Баланс: {Balance}");
-                Console.WriteLine($"Тип счета: {GetTypeName(Type)}");
-            }
-            public void Deposit(decimal amount)
-            {
-                if (amount > 0)
-                {
-                    Balance += amount;
-
-                    BankTransaction transaction = new BankTransaction(amount);
-                    transactions.Enqueue(transaction);
-
-                    Console.WriteLine("Успешно");
-                }
-                else
-                {
-                    Console.WriteLine("Сумма для пополнения должна быть больше нуля.");
-                }
-            }
-            public void AntiDeposit(decimal amount)
-            {
-                if (amount > 0)
-                {
-                    if (amount <= Balance)
-                    {
-                        Balance -= amount;
-
-                        BankTransaction transaction = new BankTransaction(-amount);
-                        transactions.Enqueue(transaction);
-
-                        Console.WriteLine("Успешно");
-                    }
-                    else
-                    {
-                        Console.WriteLine("Не удалось снять");
-                    }
-                }
-                else
-                {
-                    Console.WriteLine("Сумма для снятия должна быть больше нуля.");
-                }
-            }
-            public void Transfer(BankAccount toAccount, decimal amount)
-            {
-                if (amount > 0)
-                {
-                    if (this.Balance >= amount)
-                    {
-                        this.Balance -= amount;
-                        this.transactions.Enqueue(new BankTransaction(-amount));
-
-                        toAccount.Balance += amount;
-                        toAccount.transactions.Enqueue(new BankTransaction(amount));
-
-                        Console.WriteLine("Успешно");
-                    }
-                    else
-                    {
-                        Console.WriteLine("Не удалось перевести: недостаточно средств");
-                    }
-                }
-                else
-                {
-                    Console.WriteLine("Сумма для перевода должна быть больше нуля.");
-                }
-            }
-            public void DisplayTransactions()
-            {
-                Console.WriteLine($"\nИстория операций для счета");
-
-                if (transactions.Count == 0)
-                {
-                    Console.WriteLine("Операций по данному счету пока не было.");
-                }
-                else
-                {
-                    foreach (BankTransaction transaction in transactions)
-                    {
-                        if (transaction.Amount > 0)
-                        {
-                            Console.WriteLine($"[{transaction.TransactionDate}] Пополнение: {transaction.Amount}");
-                        }
-                        else
-                        {
-                            decimal amountWithoutMinus = transaction.Amount * -1;
-
-                            Console.WriteLine($"[{transaction.TransactionDate}] Списание: {amountWithoutMinus}");
-                        }
-                    }
-                }
-            }
-            public void Dispose()
-            {
-                string fileName = $"Transactions_{Number}.txt";
-                string fileText = $"\nИстория операций для счета {Number}";
-
-                if (transactions.Count == 0)
-                {
-                    fileText += "Операций по данному счету не было\n";
-                }
-                else
-                {
-                    foreach (BankTransaction transaction in transactions)
-                    {
-                        if (transaction.Amount > 0)
-                        {
-                            fileText += $"[{transaction.TransactionDate}] Пополнение: {transaction.Amount}\n";
-                        }
-                        else
-                        {
-                            decimal amountWithoutMinus = transaction.Amount * -1;
-                            fileText += $"[{transaction.TransactionDate}] Списание: {amountWithoutMinus}\n";
-                        }
-                    }
-                }
-                fileText += "----\n";
-                File.AppendAllText(fileName, fileText);
-                GC.SuppressFinalize(this);
-            }
+            return string.Compare(first.Author, second.Author);
         }
 
-        //Создать новый класс, который будет являться фабрикой объектов класса банковский счет.
-        
-        //Добавить в фабричный класс перегруженные методы создания счета CreateAccount,
-        //которые бы вызывали конструктор класса банковский счет и возвращали номер созданного счета.
-        //Использовать хеш-таблицу для хранения всех объектов банковских счетов в фабричном классе.
-        //В фабричном классе предусмотреть метод закрытия счета, который удаляет счет из хеш-таблицы
-        //(методу в качестве параметра передается номер банковского счета).
-        public class AccountFactory
+        static int CompareByPublisher(Book first, Book second)
         {
-            private Hashtable accounts = new Hashtable();
-
-            public long CreateAccount()
-            {
-                return SaveAccount(new BankAccount());
-            }
-
-            public long CreateAccount(decimal balance)
-            {
-                return SaveAccount(new BankAccount(balance));
-            }
-
-            public long CreateAccount(AccountType type)
-            {
-                return SaveAccount(new BankAccount(type));
-            }
-
-            public long CreateAccount(decimal balance, AccountType type)
-            {
-                return SaveAccount(new BankAccount(balance, type));
-            }
-
-            private long SaveAccount(BankAccount account)
-            {
-                long number = account.GetNumber();
-                accounts.Add(number, account);
-                return number;
-            }
-
-            public void CloseAccount(long number)
-            {
-                accounts.Remove(number);
-            }
-
-            public bool HasAccount(long number)
-            {
-                return accounts.ContainsKey(number);
-            }
+            return string.Compare(first.Publisher, second.Publisher);
         }
 
+        // Домашнее задание 12.2 Написать делегат, с помощью которого реализуется сортировка книг. Книга
+        // представляет собой класс с полями Название, Автор, Издательство и конструктором. Создать класс,
+        // являющийся контейнером для множества книг (массив книг). В этом классе предусмотреть метод
+        // сортировки книг. Критерий сортировки определяется экземпляром делегата, который передается
+        // методу в качестве параметра. Каждый экземпляр делегата должен сравнивать книги по какому-то
+        // одному полю: названию, автору, издательству.
         static void Main()
         {
-            AccountFactory factory = new AccountFactory();
+            Console.WriteLine("Домашнее задание 12.2. Сортировка книг с помощью делегата.");
 
-            long first = factory.CreateAccount();
-            long second = factory.CreateAccount(500m);
-            long third = factory.CreateAccount(AccountType.Credit);
-            long fourth = factory.CreateAccount(1000m, AccountType.Savings);
+            Book[] books =
+            {
+                new Book("Война и мир", "Лев Толстой", "Эксмо"),
+                new Book("Мёртвые души", "Николай Гоголь", "Азбука"),
+                new Book("Дубровский", "Александр Пушкин", "АСТ")
+            };
 
-            Console.WriteLine($"Номера счетов: {first}, {second}, {third}, {fourth}");
-            Console.WriteLine($"Счёт №{second} открыт: {factory.HasAccount(second)}");
+            BookCollection collection = new BookCollection(books);
+            BookComparison byTitle = CompareByTitle;
+            BookComparison byAuthor = CompareByAuthor;
+            BookComparison byPublisher = CompareByPublisher;
 
-            factory.CloseAccount(second);
+            Console.WriteLine("\nПо названию:");
+            collection.Sort(byTitle);
+            collection.DisplayBooks();
 
-            Console.WriteLine($"Счёт №{second} открыт: {factory.HasAccount(second)}");
+            Console.WriteLine("\nПо автору:");
+            collection.Sort(byAuthor);
+            collection.DisplayBooks();
+
+            Console.WriteLine("\nПо издательству:");
+            collection.Sort(byPublisher);
+            collection.DisplayBooks();
         }
     }
 }
