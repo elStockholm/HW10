@@ -1,3 +1,4 @@
 <Solution>
   <Project Path="HW10/HW10.csproj" />
+  <Project Path="BuildingLibrary/BuildingLibrary.csproj" />
 </Solution>
